@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VibeQuest 🍊 Adventure</title>
+    <style>
+        :root {
+            --bg-color: #fff7ed;
+            --card-bg: #ffffff;
+            --accent: #fb923c;
+            --text-main: #431407;
+            --correct: #22c55e;
+            --incorrect: #ef4444;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'SF Pro Display', -apple-system, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Screens --- */
+        .screen {
+            display: none;
+            width: 90%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 2rem;
+            box-shadow: 0 10px 30px rgba(251, 146, 60, 0.2);
+            text-align: center;
+            border: 4px solid #ffedd5;
+        }
+
+        .active { display: block; }
+
+        /* --- Home Screen UI --- */
+        .xp-badge {
+            background: #fef3c7;
+            color: #b45309;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .adventure-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .adventure-card {
+            background: #fffcf9;
+            border: 2px solid #fed7aa;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .adventure-card:active { transform: scale(0.95); }
+        .adventure-card h3 { margin: 0.5rem 0; color: var(--accent); }
+        .adventure-card .icon { font-size: 2.5rem; }
+
+        /* --- Game UI --- */
+        .quote-display {
+            margin: 1.5rem 0;
+            font-size: 1.2rem;
+            line-height: 1.5;
+            background: #fffaf5;
+            padding: 1rem;
+            border-radius: 1rem;
+            border: 1px solid #fed7aa;
+            min-height: 60px;
+        }
+
+        .quote-input {
+            width: 100%;
+            height: 100px;
+            border: 3px solid #fdba74;
+            border-radius: 1rem;
+            padding: 1rem;
+            font-size: 1.1rem;
+            resize: none;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .btn {
+            background: var(--accent);
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 5rem;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 1rem;
+            box-shadow: 0 4px 0 #ea580c;
+        }
+
+        .correct { color: var(--correct); font-weight: bold; }
+        .incorrect { color: var(--incorrect); background: #fee2e2; }
+    </style>
+</head>
+<body>
+
+    <div id="home-screen" class="screen active">
+        <div class="xp-badge">✨ Total XP: <span id="xp-count">0</span></div>
+        <h1>Choose Your Adventure! 🗺️</h1>
+        <div class="adventure-grid">
+            <div class="adventure-card" onclick="startAdventure('Jungle')">
+                <div class="icon">🌴</div>
+                <h3>Jungle Run</h3>
+                <small>Short & Fast</small>
+            </div>
+            <div class="adventure-card" onclick="startAdventure('Space')">
+                <div class="icon">🚀</div>
+                <h3>Star Race</h3>
+                <small>Technical</small>
+            </div>
+            <div class="adventure-card" onclick="startAdventure('Ocean')">
+                <div class="icon">🌊</div>
+                <h3>Deep Dive</h3>
+                <small>Calm & Long</small>
+            </div>
+            <div class="adventure-card" onclick="startAdventure('Volcano')">
+                <div class="icon">🌋</div>
+                <h3>Lava Leap</h3>
+                <small>Extreme Speed</small>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <h2 id="adventure-title">Adventure</h2>
+        <div id="quote-display" class="quote-display"></div>
+        <textarea id="quote-input" class="quote-input" placeholder="Type here... ⌨️"></textarea>
+        <p>Current WPM: <span id="wpm">0</span></p>
+        <button class="btn" onclick="showHomeScreen()">Quit 🏃‍♂️</button>
+    </div>
+
+    <div id="win-screen" class="screen">
+        <h1>Victory! 🏆</h1>
+        <p id="win-msg">You finished the adventure!</p>
+        <h2 style="color: var(--accent)">+100 XP gained! 🌟</h2>
+        <button class="btn" onclick="showHomeScreen()">Back to Map 🗺️</button>
+    </div>
+
+    <script>
+        let totalXP = 0;
+        let currentQuote = "";
+        let startTime;
+
+        const adventures = {
+            'Jungle': ["The tiger leaps through the green leaves. 🐯", "Monkey see monkey do. 🐒"],
+            'Space': ["Gravity is just a suggestion in orbit. 👨‍🚀", "The stars look very different today. 🌠"],
+            'Ocean': ["The blue whale sings a deep song. 🐋", "Searching for pearls in the deep sea. 🐚"],
+            'Volcano': ["Danger! The floor is made of hot lava! 🔥", "Smoke rises from the mountain top. 🌋"]
+        };
+
+        function showHomeScreen() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('home-screen').classList.add('active');
+            document.getElementById('xp-count').innerText = totalXP;
+        }
+
+        function startAdventure(type) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('game-screen').classList.add('active');
+            
+            document.getElementById('adventure-title').innerText = type + " Adventure";
+            
+            const options = adventures[type];
+            currentQuote = options[Math.floor(Math.random() * options.length)];
+            
+            const display = document.getElementById('quote-display');
+            display.innerHTML = '';
+            currentQuote.split('').forEach(char => {
+                const span = document.createElement('span');
+                span.innerText = char;
+                display.appendChild(span);
+            });
+
+            const input = document.getElementById('quote-input');
+            input.value = '';
+            input.disabled = false;
+            setTimeout(() => input.focus(), 100);
+            
+            startTime = new Date();
+        }
+
+        document.getElementById('quote-input').addEventListener('input', (e) => {
+            const spans = document.querySelectorAll('#quote-display span');
+            const inputVal = e.target.value.split('');
+            let win = true;
+
+            spans.forEach((span, i) => {
+                const char = inputVal[i];
+                if (char == null) {
+                    span.className = '';
+                    win = false;
+                } else if (char === span.innerText) {
+                    span.className = 'correct';
+                } else {
+                    span.className = 'incorrect';
+                    win = false;
+                }
+            });
+
+            if (win && inputVal.length >= currentQuote.length) {
+                finishAdventure();
+            }
+        });
+
+        function finishAdventure() {
+            totalXP += 100;
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('win-screen').classList.add('active');
+        }
+    </script>
+</body>
+</html>
